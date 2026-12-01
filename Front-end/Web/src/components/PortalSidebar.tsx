@@ -145,26 +145,24 @@ export const PortalSidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* Space indicator / Current Workspace Label */}
-        <div className={`pt-3 pb-2 transition-all ${compact ? 'px-2 flex justify-center' : 'px-4'}`}>
+        <div className={`pt-3 pb-1 transition-all ${compact ? 'px-2 flex justify-center' : 'px-4'}`}>
           {!compact ? (
-            <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80">
-              <div className="flex items-center gap-2">
-                <span
-                  className={`w-2.5 h-2.5 rounded-full ${
-                    portal === 'owner'
-                      ? 'bg-emerald-600 border border-emerald-700/30'
-                      : 'bg-[#ff4783]'
-                  }`}
-                ></span>
-                <span className="text-xs font-extrabold text-slate-800 uppercase tracking-wider">
-                  {portal === 'owner' ? 'Không gian Chủ Hộ' : 'Không gian Quản Trị'}
-                </span>
-              </div>
+            <div className="flex items-center gap-2 px-1 py-1">
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  portal === 'owner'
+                    ? 'bg-emerald-600'
+                    : 'bg-[#ff4783]'
+                }`}
+              ></span>
+              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                {portal === 'owner' ? 'Không gian Chủ Hộ' : 'Không gian Quản Trị'}
+              </span>
             </div>
           ) : (
             <div
               title={portal === 'owner' ? 'Không gian Chủ Hộ' : 'Không gian Quản Trị'}
-              className="w-8 h-8 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center cursor-help"
+              className="w-8 h-8 flex items-center justify-center cursor-help"
             >
               <span
                 className={`w-2.5 h-2.5 rounded-full ${
@@ -412,34 +410,34 @@ export const PortalSidebar: React.FC<SidebarProps> = ({
         {!compact ? (
           <>
             {portal === 'owner' ? (
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
+              <div className="py-1 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-7 h-7 rounded-lg bg-[#ff4783]/15 text-[#ff4783] flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-[#ff4783]/10 text-[#ff4783] flex items-center justify-center shrink-0">
                     <CheckCircle className="w-4 h-4" />
                   </div>
                   <div className="flex flex-col min-w-0">
                     <span className="text-xs font-bold text-slate-800 truncate">{storeName}</span>
-                    <span className="text-xs text-slate-600 truncate">{userEmail}</span>
+                    <span className="text-xs text-slate-500 truncate">{userEmail}</span>
                   </div>
                 </div>
                 {userRole !== 'ADMIN' && subscriptionPlan && (
-                  <span className="text-xs font-black text-slate-950 bg-[#d0f81b] px-2 py-0.5 rounded border border-[#bde412] uppercase">
+                  <span className="text-xs font-black text-slate-950 bg-[#d0f81b] px-2 py-0.5 rounded border border-[#bde412] uppercase shrink-0">
                     {subscriptionPlan}
                   </span>
                 )}
               </div>
             ) : (
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
+              <div className="py-1 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-7 h-7 rounded-lg bg-[#fff0f5] text-[#ff4783] border border-[#ffd6e4] flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-[#fff0f5] text-[#ff4783] border border-[#ffd6e4] flex items-center justify-center shrink-0">
                     <ShieldCheck className="w-4 h-4" />
                   </div>
                   <div className="flex flex-col min-w-0">
                     <span className="text-xs font-bold text-slate-800 truncate">{storeName || 'Admin Quản Trị'}</span>
-                    <span className="text-xs text-slate-600 truncate">{userEmail}</span>
+                    <span className="text-xs text-slate-500 truncate">{userEmail}</span>
                   </div>
                 </div>
-                <span className="text-xs font-black text-slate-950 bg-[#d0f81b] px-1.5 py-0.5 rounded border border-slate-900/20">
+                <span className="text-xs font-black text-slate-950 bg-[#d0f81b] px-1.5 py-0.5 rounded border border-slate-900/20 shrink-0">
                   ADMIN
                 </span>
               </div>

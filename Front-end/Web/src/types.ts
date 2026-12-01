@@ -149,6 +149,42 @@ export interface BusinessHousehold {
   proExpiresAt?: string;
   proExpiresAtRaw?: string;
   role?: 'ADMIN' | 'OWNER' | 'STAFF';
+  totalScans?: number;
+  monthScans?: number;
+  activeDays30d?: number;
+  lastActiveDaysAgo?: number;
+  lastActiveLabel?: string;
+  retentionTier?: 'high' | 'steady' | 'occasional' | 'dormant';
+}
+
+export interface DailyUsageStat {
+  date: string;
+  fullDate: string;
+  weekdayLabel: string;
+  scanCount: number;
+  retainedUsers: number;
+  aiSuccessRate: number;
+}
+
+export interface AdminUsageSummary {
+  totalMonthScans: number;
+  totalCumulativeScans: number;
+  todayScans: number;
+  avgScansPerActiveHousehold: number;
+  aiSuccessRate: number;
+  dauCount: number;
+  wauCount: number;
+  mauCount: number;
+  totalOwners: number;
+  d7RetentionRate: number;
+  d30RetentionRate: number;
+  tiers: {
+    high: number;
+    steady: number;
+    occasional: number;
+    dormant: number;
+  };
+  daily14d: DailyUsageStat[];
 }
 
 export interface SubscriptionPayment {

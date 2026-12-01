@@ -44,6 +44,10 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
   const fnbCount = feedbacks.filter((f) => f.businessType.includes('F&B') || f.businessType.includes('ăn uống')).length;
   const retailCount = feedbacks.filter((f) => f.businessType.includes('bán lẻ') || f.businessType.includes('tạp hóa') || f.businessType.includes('Bách hóa')).length;
   const fiveStarCount = feedbacks.filter((f) => f.rating === 5).length;
+  const avgRating =
+    feedbacks.length > 0
+      ? (feedbacks.reduce((sum, f) => sum + f.rating, 0) / feedbacks.length).toFixed(1)
+      : '4.8';
 
   const filteredFeedbacks = useMemo(() => {
     switch (activeFilter) {
@@ -129,15 +133,15 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
 
       {/* Header */}
       <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-14">
-        <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-extrabold text-[#b01755] px-3.5 py-1.5 rounded-full bg-[#fff0f5] border border-[#ffd6e4] mb-3 shadow-2xs">
+        <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-[#b01755] px-3.5 py-1.5 rounded-full bg-[#fff0f5] border border-[#ffd6e4] mb-3 shadow-2xs">
           <Sparkles className="w-3.5 h-3.5 text-[#ff4783]" />
-          <span>Ý kiến từ các chủ hộ kinh doanh thực tế</span>
+          <span>Phản hồi từ chủ quán &amp; tiệm bán lẻ</span>
         </div>
         <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-950 tracking-tight">
-          Hơn 100+ Chủ Quán &amp; Sạp Tin Dùng VikeSo
+          Hơn 100 Chủ Quán Đang Dùng VikeSo Hằng Ngày
         </h2>
         <p className="text-sm sm:text-base text-slate-700 font-medium mt-3 max-w-2xl mx-auto leading-relaxed">
-          Khám phá trải nghiệm thực tế từ các tiểu thương đã giải phóng bản thân khỏi nỗi lo tính sổ mỗi đêm, thanh thảnh ngủ ngon lúc 22h00.
+          Chia sẻ thật từ các anh chị chủ quán ăn, cà phê và tiệm tạp hóa đang dùng app để ghi sổ thu chi mỗi ngày.
         </p>
       </div>
 
@@ -147,7 +151,7 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
         <div className="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
           <div className="flex items-baseline gap-2">
             <span className="text-4xl sm:text-5xl font-black text-slate-950 font-mono tracking-tight">
-              4.9
+              {avgRating}
             </span>
             <span className="text-slate-400 text-lg font-bold">/ 5.0</span>
           </div>
@@ -159,20 +163,21 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
               ))}
             </div>
             <p className="text-xs text-slate-600 font-semibold">
-              Dựa trên hơn <strong className="text-slate-900 font-bold">100+ đánh giá</strong> được xác thực từ chủ shop
+              Tổng hợp từ <strong className="text-slate-900 font-bold">{feedbacks.length} nhận xét nổi bật</strong> của người dùng
             </p>
           </div>
         </div>
 
-        {/* Center: Highlights Badges */}
-        <div className="hidden lg:flex items-center gap-4 text-xs font-bold text-slate-700">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#f7fee7] border border-[#d9f99d]">
+        {/* Center: Clean Flat Highlights */}
+        <div className="hidden lg:flex items-center gap-5 text-xs font-bold text-slate-700">
+          <div className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-[#65a30d]" />
-            <span>100% Chủ Hộ Hài Lòng</span>
+            <span>Chủ quán dùng thật</span>
           </div>
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#fff0f5] border border-[#ffd6e4] text-[#b01755]">
+          <span className="text-slate-300">•</span>
+          <div className="flex items-center gap-2 text-[#b01755]">
             <Award className="w-4 h-4 text-[#ff4783]" />
-            <span>5 Đánh Giá Hội Viên PRO</span>
+            <span>{proCount} đánh giá từ gói PRO</span>
           </div>
         </div>
 
@@ -183,7 +188,7 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
           className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#ff4783] hover:bg-[#e0326e] text-white text-xs sm:text-sm font-extrabold shadow-md shadow-[#ff4783]/20 hover:shadow-xl transition-all cursor-pointer shrink-0 active:scale-95"
         >
           <MessageSquarePlus className="w-4 h-4" />
-          <span>Gửi Đánh Giá Của Bạn</span>
+          <span>Viết đánh giá của bạn</span>
         </button>
       </div>
 
@@ -210,8 +215,8 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
               : 'bg-white/80 hover:bg-white text-slate-800 border border-slate-200/80'
           }`}
         >
-          <span>⭐ Hội viên PRO</span>
-          <span className="px-1.5 py-0.2 rounded-full bg-slate-950 text-[#d0f81b] text-[10px]">
+          <span>Gói PRO</span>
+          <span className="px-1.5 py-0.5 rounded-full bg-slate-950 text-[#d0f81b] text-xs leading-none">
             {proCount}
           </span>
         </button>
@@ -282,17 +287,17 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
                 {/* Top Row: Plan Badge & Tag */}
                 <div className="flex items-center justify-between gap-2 mb-4">
                   {isPro ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#d0f81b] text-slate-950 font-black text-[11px] border border-[#bde412] shadow-2xs">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#d0f81b] text-slate-950 font-black text-xs border border-[#bde412] shadow-2xs">
                       <span>★</span>
-                      <span>HỘI VIÊN PRO</span>
+                      <span>GÓI PRO</span>
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold text-[11px] border border-slate-200">
-                      Gói Cơ Bản
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold text-xs border border-slate-200">
+                      Gói cơ bản
                     </span>
                   )}
 
-                  <span className="text-[11px] font-bold text-slate-500 bg-slate-100/80 px-2 py-0.5 rounded-md">
+                  <span className="text-xs font-semibold text-slate-500 bg-slate-100/80 px-2 py-0.5 rounded-md">
                     {fb.tag}
                   </span>
                 </div>
@@ -338,13 +343,13 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
                         </span>
                       )}
                     </div>
-                    <span className="text-[11px] text-slate-500 font-medium truncate">
+                    <span className="text-xs text-slate-500 font-medium truncate">
                       {fb.storeName}
                     </span>
                   </div>
                 </div>
 
-                <span className="text-[11px] text-slate-400 font-mono shrink-0 whitespace-nowrap">
+                <span className="text-xs text-slate-400 font-mono shrink-0 whitespace-nowrap">
                   {fb.date}
                 </span>
               </div>
@@ -363,8 +368,8 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
                   <MessageSquarePlus className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-base text-slate-900">Chia Sẻ Trải Nghiệm Của Bạn</h3>
-                  <p className="text-xs text-slate-500">Giúp cộng đồng tiểu thương có thêm góc nhìn thực tế</p>
+                  <h3 className="font-extrabold text-base text-slate-900">Gửi đánh giá &amp; góp ý</h3>
+                  <p className="text-xs text-slate-500">Nhận xét của bạn giúp tụi mình cải thiện app tốt hơn</p>
                 </div>
               </div>
               <button
@@ -482,13 +487,13 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
               {/* Highlight Headline */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Đúc kết ngắn gọn (1 câu ấn tượng)
+                  Tóm tắt ngắn (1 câu)
                 </label>
                 <input
                   type="text"
                   value={highlight}
                   onChange={(e) => setHighlight(e.target.value)}
-                  placeholder="VD: Quét bill giấy than mờ tịt vẫn đúng từng đồng"
+                  placeholder="VD: Chụp bill giấy than mờ vẫn ra đúng tiền"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-[#ff4783]"
                 />
               </div>
@@ -496,14 +501,14 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
               {/* Full Content */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Chia sẻ chi tiết nhận xét của bạn *
+                  Nhận xét chi tiết *
                 </label>
                 <textarea
                   rows={3}
                   required
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
-                  placeholder="Chia sẻ cách VikeSo giúp cửa hàng của bạn tiết kiệm thời gian hoặc tránh thất thoát tiền bạc..."
+                  placeholder="Bạn thấy tiện ở điểm nào hoặc cần app sửa thêm gì..."
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-[#ff4783] resize-none"
                 />
               </div>
