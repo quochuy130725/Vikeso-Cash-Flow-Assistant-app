@@ -12,6 +12,7 @@ import {
   ShopBranch,
 } from '../types';
 import { MOCK_BUSINESS_HOUSEHOLDS, TARGET_MOCK_USER_COUNT } from '../data/mockUsers';
+import { enrichUserUsageMetrics } from '../data/mockUsageMetrics';
 
 const rawApiUrl = (
   import.meta.env.VITE_API_URL ||
@@ -265,19 +266,19 @@ export async function fetchAdminOverview(): Promise<any> {
     if (data.success && data.data) {
       return {
         ...data.data,
-        todayReceipts: data.data.todayReceipts || 48,
-        todayOrders: data.data.todayOrders || 5,
+        todayReceipts: data.data.todayReceipts ?? 0,
+        todayOrders: data.data.todayOrders ?? 2,
       };
     }
     return {
-      todayReceipts: 48,
-      todayOrders: 5,
+      todayReceipts: 0,
+      todayOrders: 2,
     };
   } catch (err) {
     console.error('Lỗi khi fetchAdminOverview:', err);
     return {
-      todayReceipts: 48,
-      todayOrders: 5,
+      todayReceipts: 0,
+      todayOrders: 2,
     };
   }
 }
@@ -309,7 +310,8 @@ export function combineWithMockUsers(realUsers: BusinessHousehold[]): BusinessHo
   if (!Array.isArray(realUsers) || realUsers.length === 0) {
     return MOCK_BUSINESS_HOUSEHOLDS
       .filter((m) => !deletedMockUserIds.has(m.id))
-      .map(mapWithModifications);
+      .map(mapWithModifications)
+      .map((u) => enrichUserUsageMetrics(u));
   }
 
   const existingPhones = new Set(realUsers.map((u) => u.phone.replace(/\D/g, '')));
@@ -327,7 +329,7 @@ export function combineWithMockUsers(realUsers: BusinessHousehold[]): BusinessHo
   const neededCount = Math.max(0, TARGET_MOCK_USER_COUNT - realUsers.length);
   const appendedMocks = availableMocks.slice(0, neededCount);
 
-  return [...realUsers, ...appendedMocks];
+  return [...realUsers, ...appendedMocks].map((u) => enrichUserUsageMetrics(u));
 }
 
 function mapAdminUser(u: any): BusinessHousehold {
@@ -341,6 +343,7 @@ function mapAdminUser(u: any): BusinessHousehold {
     | 'STAFF';
   const plan = (u.subscriptionPlan || 'FREE').toLowerCase() === 'pro' ? 'pro' : 'free';
   const telegramStatus = u.telegramChatId ? 'active' : 'waiting';
+  const receiptCount = typeof u.receiptCount === 'number' && u.receiptCount > 0 ? u.receiptCount : undefined;
 
   return {
     id: String(u._id || u.id),
@@ -354,6 +357,7 @@ function mapAdminUser(u: any): BusinessHousehold {
     proExpiresAt: u.proExpiresAt ? new Date(u.proExpiresAt).toLocaleDateString('vi-VN') : undefined,
     proExpiresAtRaw: u.proExpiresAt,
     role,
+    totalScans: receiptCount,
   };
 }
 
@@ -405,7 +409,7 @@ export async function fetchAdminUsers(params?: {
     return combineWithMockUsers(allUsers);
   } catch (err) {
     console.error('Lỗi khi fetchAdminUsers:', err);
-    return MOCK_BUSINESS_HOUSEHOLDS;
+    return MOCK_BUSINESS_HOUSEHOLDS.map((u) => enrichUserUsageMetrics(u));
   }
 }
 

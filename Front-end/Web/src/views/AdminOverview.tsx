@@ -12,6 +12,7 @@ import {
 } from '../services/api';
 import { BusinessHousehold, ShopBranch } from '../types';
 import { UserAccount } from '../components/AuthModal';
+import { computeAdminUsageSummary } from '../data/mockUsageMetrics';
 
 interface AdminOverviewProps {
   currentUser?: UserAccount | null;
@@ -32,6 +33,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ currentUser }) => 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [selectedUsageDayIdx, setSelectedUsageDayIdx] = useState<number | null>(null);
 
   // Detail Modal for 2nd+ Shop Branch Request
   const [selectedShopRequest, setSelectedShopRequest] = useState<ShopBranch | null>(null);
@@ -257,8 +259,33 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ currentUser }) => 
   const totalPRO = users.length > 0 ? listPRO : (overview?.totalPRO ?? 0);
   const totalFREE = users.length > 0 ? listFREE : (overview?.totalFREE ?? 0);
   const mrr = totalPRO * 99000;
-  const todayReceipts = overview?.todayReceipts ?? 0;
+  const usageSummary = useMemo(
+    () => computeAdminUsageSummary(users, overview),
+    [users, overview]
+  );
+  const todayReceipts = usageSummary.todayScans > 0 ? usageSummary.todayScans : (overview?.todayReceipts ?? 0);
   const todayOrders = overview?.todayOrders ?? 0;
+
+  const maxDailyScans = useMemo(
+    () => Math.max(10, ...usageSummary.daily14d.map((d) => d.scanCount)),
+    [usageSummary]
+  );
+  const activeDayDetail =
+    selectedUsageDayIdx !== null
+      ? usageSummary.daily14d[selectedUsageDayIdx]
+      : usageSummary.daily14d[usageSummary.daily14d.length - 1];
+  const dauRate =
+    usageSummary.totalOwners > 0
+      ? ((usageSummary.dauCount / usageSummary.totalOwners) * 100).toFixed(1)
+      : '0.0';
+  const wauRate =
+    usageSummary.totalOwners > 0
+      ? ((usageSummary.wauCount / usageSummary.totalOwners) * 100).toFixed(1)
+      : '0.0';
+  const mauRate =
+    usageSummary.totalOwners > 0
+      ? ((usageSummary.mauCount / usageSummary.totalOwners) * 100).toFixed(1)
+      : '0.0';
 
   return (
     <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
@@ -280,10 +307,10 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ currentUser }) => 
             </span>
           </div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-            Tổng Quan Người Dùng &amp; Vận Hành Nền Tảng
+            Tổng Quan Người Dùng &amp; Vận Hành
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5 max-w-lg">
-            Giám sát số lượng hộ kinh doanh thực tế, quản lý phân quyền, nâng hạ gói thuê bao và kiểm soát vận hành toàn hệ thống.
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5 max-w-xl">
+            Theo dõi hộ kinh doanh đăng ký, gói PRO/FREE và tình hình quét hóa đơn hằng ngày.
           </p>
         </div>
 
@@ -329,7 +356,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ currentUser }) => 
               {totalUsers} <span className="text-xs font-sans font-normal text-slate-600">tài khoản</span>
             </div>
             <span className="text-xs text-slate-500 mt-1 block">
-              Dữ liệu người dùng thực tế trên MongoDB
+              Bao gồm {totalOwners} chủ hộ &amp; {totalAdmins} admin
             </span>
           </div>
         </div>
@@ -383,11 +410,234 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ currentUser }) => 
           </div>
           <div>
             <div className="text-2xl font-extrabold text-slate-900 font-mono tabular-nums tracking-tight">
-              {todayReceipts} <span className="text-xs font-sans font-normal text-slate-600">giao dịch</span>
+              {todayReceipts} <span className="text-xs font-sans font-normal text-slate-600">lượt quét</span>
             </div>
             <span className="text-xs text-slate-500 mt-1 block">
-              {todayOrders > 0 ? `${todayOrders} đơn nâng cấp PRO mới` : 'Hệ thống vận hành ổn định'}
+              {usageSummary.dauCount} hộ hoạt động • {todayOrders > 0 ? `${todayOrders} đơn PRO mới` : 'Chưa có đơn PRO mới'}
             </span>
+          </div>
+        </div>
+      </div>
+
+      {/* 2.2. Usage Analytics: Số lượt quét hóa đơn & duy trì sử dụng */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+        {/* Panel 1: Số lượt người dùng quét hóa đơn */}
+        <div className="min-w-0 overflow-hidden bg-white p-5 sm:p-6 rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.03)] border border-slate-200/80 flex flex-col justify-between gap-4">
+          <div className="space-y-2.5 sm:min-h-[104px]">
+            {/* Title Row */}
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-7 h-7 rounded-lg bg-[#fff0f5] text-[#d6155f] flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-[16px]">document_scanner</span>
+              </div>
+              <h2 className="text-sm font-extrabold text-slate-900 tracking-tight truncate">
+                Số lượt người dùng quét hóa đơn
+              </h2>
+            </div>
+
+            {/* Big Metric + Badge Row */}
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-baseline gap-2 flex-wrap">
+                <span className="text-2xl sm:text-3xl font-black text-slate-900 font-mono tabular-nums tracking-tight">
+                  {usageSummary.totalMonthScans.toLocaleString('vi-VN')}
+                </span>
+                <span className="text-xs font-semibold text-slate-600">
+                  lượt trong 30 ngày
+                </span>
+              </div>
+
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#d0f81b]/35 text-slate-950 border border-[#bde412] text-xs font-bold shrink-0 whitespace-nowrap">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#15803d]"></span>
+                Đọc chuẩn {usageSummary.aiSuccessRate}%
+              </span>
+            </div>
+
+            {/* Sub-metrics Row */}
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500">
+              <span>
+                Hôm nay: <strong className="text-slate-900 font-mono">{usageSummary.todayScans}</strong> lượt
+              </span>
+              <span className="text-slate-300">•</span>
+              <span>
+                Trung bình <strong className="text-slate-900 font-mono">{usageSummary.avgScansPerActiveHousehold}</strong> lượt/hộ
+              </span>
+              <span className="text-slate-300">•</span>
+              <span>
+                Tổng cộng: <strong className="text-slate-900 font-mono">{usageSummary.totalCumulativeScans.toLocaleString('vi-VN')}</strong> lượt
+              </span>
+            </div>
+          </div>
+
+          {/* 14-Day Interactive Bar Chart */}
+          <div className="pt-3 border-t border-slate-100 space-y-2.5">
+            <div className="flex items-center justify-between text-xs text-slate-600 flex-wrap gap-2">
+              <div className="flex items-center gap-3 font-semibold flex-wrap">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-xs bg-[#ff4783] shrink-0"></span>
+                  Lượt quét
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-xs bg-[#d0f81b] border border-[#bde412] shrink-0"></span>
+                  Hộ dùng/ngày
+                </span>
+              </div>
+              {activeDayDetail && (
+                <span className="text-xs font-semibold text-slate-700 whitespace-nowrap">
+                  {activeDayDetail.date === 'Hôm nay' ? 'Hôm nay' : `${activeDayDetail.weekdayLabel}, ${activeDayDetail.date}`}:{' '}
+                  <strong className="text-[#d6155f] font-mono">{activeDayDetail.scanCount} lượt</strong> •{' '}
+                  <strong className="text-slate-900 font-mono">{activeDayDetail.retainedUsers} hộ</strong>
+                </span>
+              )}
+            </div>
+
+            <div
+              className="w-full h-36 grid gap-0.5 sm:gap-1 items-end pt-2 pb-1 overflow-hidden"
+              style={{ gridTemplateColumns: 'repeat(14, minmax(0, 1fr))' }}
+            >
+              {usageSummary.daily14d.map((day, idx) => {
+                const scanH = Math.max(14, Math.round((day.scanCount / maxDailyScans) * 100));
+                const userH = Math.max(10, Math.round((day.retainedUsers / maxDailyScans) * 100));
+                const isSelected =
+                  selectedUsageDayIdx === idx ||
+                  (selectedUsageDayIdx === null && idx === usageSummary.daily14d.length - 1);
+                const shortDay = day.fullDate.split('/')[0];
+
+                return (
+                  <button
+                    key={day.fullDate}
+                    type="button"
+                    onClick={() => setSelectedUsageDayIdx(idx)}
+                    title={`${day.fullDate} (${day.weekdayLabel}): ${day.scanCount} lượt quét • ${day.retainedUsers} hộ sử dụng`}
+                    className={`min-w-0 w-full h-full flex flex-col items-center justify-end rounded-lg px-0.5 pt-1 pb-0.5 transition-colors cursor-pointer group ${
+                      isSelected ? 'bg-[#fff0f5]/80' : 'hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="w-full h-24 flex items-end justify-center gap-[2px] border-b border-slate-200/80 pb-px overflow-hidden">
+                      <div
+                        style={{ height: `${scanH}%` }}
+                        className={`w-[44%] max-w-[8px] rounded-t-xs transition-all ${
+                          isSelected ? 'bg-[#d6155f]' : 'bg-[#ff4783]/85 group-hover:bg-[#ff4783]'
+                        }`}
+                      />
+                      <div
+                        style={{ height: `${userH}%` }}
+                        className="w-[44%] max-w-[8px] rounded-t-xs bg-[#d0f81b] border border-[#bde412]/90 transition-all"
+                      />
+                    </div>
+                    <span
+                      className={`text-xs leading-none mt-1.5 font-mono whitespace-nowrap ${
+                        isSelected ? 'font-extrabold text-[#b01755]' : 'text-slate-500 font-medium'
+                      }`}
+                    >
+                      {shortDay}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Panel 2: Số lượt duy trì sử dụng */}
+        <div className="min-w-0 overflow-hidden bg-white p-5 sm:p-6 rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.03)] border border-slate-200/80 flex flex-col justify-between gap-4">
+          <div className="space-y-2.5 sm:min-h-[104px]">
+            {/* Title Row */}
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-7 h-7 rounded-lg bg-[#f7fee7] text-[#3f6212] flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-[16px]">verified_user</span>
+              </div>
+              <h2 className="text-sm font-extrabold text-slate-900 tracking-tight truncate">
+                Số lượt duy trì sử dụng
+              </h2>
+            </div>
+
+            {/* Big Metric + Badges Row */}
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-baseline gap-2 flex-wrap">
+                <span className="text-2xl sm:text-3xl font-black text-slate-900 font-mono tabular-nums tracking-tight">
+                  {usageSummary.wauCount}
+                  <span className="text-base font-bold text-slate-400"> / {usageSummary.totalOwners}</span>
+                </span>
+                <span className="text-xs font-semibold text-slate-600">
+                  hộ trong 7 ngày ({wauRate}%)
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800 border border-slate-200 text-xs font-bold whitespace-nowrap">
+                  7 ngày: <strong className="text-slate-950 font-mono">{usageSummary.d7RetentionRate}%</strong>
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#fff0f5] text-[#b01755] border border-[#ffd6e4] text-xs font-bold whitespace-nowrap">
+                  30 ngày: <strong className="font-mono">{usageSummary.d30RetentionRate}%</strong>
+                </span>
+              </div>
+            </div>
+
+            {/* Sub-metrics Row */}
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500">
+              <span>
+                Hôm nay: <strong className="text-slate-900 font-mono">{usageSummary.dauCount}</strong> hộ ({dauRate}%)
+              </span>
+              <span className="text-slate-300">•</span>
+              <span>
+                Trong tháng: <strong className="text-slate-900 font-mono">{usageSummary.mauCount}</strong> hộ ({mauRate}%)
+              </span>
+            </div>
+          </div>
+
+          {/* 4-Tier Retention Breakdown */}
+          <div className="pt-3 border-t border-slate-100 space-y-2.5">
+            <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+              <span>Mức độ sử dụng trong 30 ngày</span>
+              <span className="font-mono text-slate-600 font-semibold">{usageSummary.totalOwners} chủ hộ</span>
+            </div>
+
+            {[
+              {
+                label: 'Dùng thường xuyên (từ 15 ngày)',
+                count: usageSummary.tiers.high,
+                barClass: 'bg-[#d0f81b] border border-[#bde412]',
+                dotClass: 'bg-[#84cc16]',
+              },
+              {
+                label: 'Dùng đều theo tuần (5 – 14 ngày)',
+                count: usageSummary.tiers.steady,
+                barClass: 'bg-[#ff4783]',
+                dotClass: 'bg-[#ff4783]',
+              },
+              {
+                label: 'Mới thử / Ít dùng (1 – 4 ngày)',
+                count: usageSummary.tiers.occasional,
+                barClass: 'bg-amber-400',
+                dotClass: 'bg-amber-400',
+              },
+              {
+                label: 'Chưa quay lại (0 ngày)',
+                count: usageSummary.tiers.dormant,
+                barClass: 'bg-slate-300',
+                dotClass: 'bg-slate-400',
+              },
+            ].map((tier) => {
+              const pct = usageSummary.totalOwners > 0 ? Math.round((tier.count / usageSummary.totalOwners) * 100) : 0;
+              return (
+                <div key={tier.label} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs gap-2">
+                    <span className="flex items-center gap-2 font-semibold text-slate-700 truncate">
+                      <span className={`w-2 h-2 rounded-full shrink-0 ${tier.dotClass}`}></span>
+                      <span className="truncate">{tier.label}</span>
+                    </span>
+                    <span className="font-mono font-bold text-slate-900 tabular-nums shrink-0 whitespace-nowrap">
+                      {tier.count} hộ <span className="text-slate-400 font-normal">({pct}%)</span>
+                    </span>
+                  </div>
+                  <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div
+                      style={{ width: `${pct}%` }}
+                      className={`h-full rounded-full transition-all duration-500 ${tier.barClass}`}
+                    />
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -405,8 +655,8 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ currentUser }) => 
                 {shopRequests.filter((s) => s.status === 'PENDING_APPROVAL').length} chờ duyệt
               </span>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5 max-w-sm">
-              Chủ hộ đăng ký tài khoản cần gửi hồ sơ cửa hàng kèm chứng từ xác minh để Ban Quản Trị (Admin) thẩm định và phê duyệt kích hoạt.
+            <p className="text-xs text-slate-500 mt-0.5 max-w-md">
+              Danh sách cửa hàng mới gửi hồ sơ xác minh chờ admin duyệt kích hoạt.
             </p>
           </div>
         </div>
@@ -454,7 +704,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ currentUser }) => 
                             <span className="text-xs text-slate-400 italic">Chưa khai báo</span>
                           )}
                           {req.ownerCccd && (
-                            <div className="text-[11px] font-mono text-slate-500 mt-0.5">CCCD: {req.ownerCccd}</div>
+                            <div className="text-xs font-mono text-slate-500 mt-0.5">CCCD: {req.ownerCccd}</div>
                           )}
                         </td>
 
@@ -533,8 +783,8 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ currentUser }) => 
                   Danh Sách Hộ Kinh Doanh &amp; Tài Khoản
                 </h2>
               </div>
-              <p className="text-xs text-slate-500 max-w-sm">
-                Quản trị toàn bộ tài khoản chủ hộ, theo dõi thời hạn gói PRO tự động kích hoạt qua VietQR.
+              <p className="text-xs text-slate-500 max-w-md">
+                Danh sách tài khoản đăng ký, thời hạn gói PRO và tình hình quét hóa đơn.
               </p>
             </div>
             <div className="flex items-center gap-2 self-start sm:self-auto">
@@ -652,21 +902,22 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ currentUser }) => 
 
       {/* Real Table */}
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs sm:text-sm min-w-[1000px]">
+          <table className="w-full text-left border-collapse text-xs sm:text-sm min-w-[1140px]">
             <thead>
               <tr className="bg-slate-50/90 text-slate-700 text-xs font-extrabold uppercase tracking-wider border-b border-slate-200">
                 <th className="py-3.5 px-4 sm:px-5 whitespace-nowrap min-w-[180px]">Chủ Hộ &amp; SĐT</th>
                 <th className="py-3.5 px-4 sm:px-5 whitespace-nowrap min-w-[200px]">Cửa Hàng Kinh Doanh</th>
-                <th className="py-3.5 px-4 sm:px-5 whitespace-nowrap min-w-[140px]">Ngày Tham Gia</th>
-                <th className="py-3.5 px-4 sm:px-5 whitespace-nowrap min-w-[130px]">Gói Dịch Vụ</th>
-                <th className="py-3.5 px-4 sm:px-5 whitespace-nowrap text-center min-w-[140px]">Trạng Thái Bot</th>
-                <th className="py-3.5 px-4 sm:px-5 whitespace-nowrap text-right min-w-[160px] pr-6">Thao Tác</th>
+                <th className="py-3.5 px-4 sm:px-5 whitespace-nowrap min-w-[125px]">Ngày Tham Gia</th>
+                <th className="py-3.5 px-4 sm:px-5 whitespace-nowrap min-w-[125px]">Gói Dịch Vụ</th>
+                <th className="py-3.5 px-4 sm:px-5 whitespace-nowrap min-w-[165px]">Quét Bill &amp; Duy Trì</th>
+                <th className="py-3.5 px-4 sm:px-5 whitespace-nowrap text-center min-w-[130px]">Trạng Thái Bot</th>
+                <th className="py-3.5 px-4 sm:px-5 whitespace-nowrap text-right min-w-[155px] pr-6">Thao Tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-800">
               {isLoading ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-400">
+                  <td colSpan={7} className="py-12 text-center text-slate-400">
                     <span className="material-symbols-outlined text-[32px] animate-spin text-[#ff4783]">
                       progress_activity
                     </span>
@@ -675,7 +926,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ currentUser }) => 
                 </tr>
               ) : filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-10 text-center text-slate-500 text-xs">
+                  <td colSpan={7} className="py-10 text-center text-slate-500 text-xs">
                     Không tìm thấy người dùng nào phù hợp với điều kiện tìm kiếm.
                   </td>
                 </tr>
@@ -731,6 +982,42 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ currentUser }) => 
                       )}
                     </td>
 
+                    <td className="py-3.5 px-4 sm:px-5 whitespace-nowrap">
+                      {u.role === 'ADMIN' ? (
+                        <div className="flex flex-col text-xs">
+                          <span className="font-semibold text-slate-700">Tài khoản quản trị</span>
+                          <span className="text-xs text-slate-500">Đang hoạt động</span>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col">
+                          <div className="flex items-baseline gap-1.5 text-xs">
+                            <span className="font-extrabold text-slate-900 font-mono tabular-nums">
+                              {u.monthScans ?? 0} lượt
+                            </span>
+                            <span className="text-xs text-slate-400 font-mono">
+                              / {u.totalScans ?? 0} tổng
+                            </span>
+                          </div>
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 mt-0.5">
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                u.retentionTier === 'high'
+                                  ? 'bg-[#65a30d]'
+                                  : u.retentionTier === 'steady'
+                                    ? 'bg-[#ff4783]'
+                                    : u.retentionTier === 'occasional'
+                                      ? 'bg-amber-400'
+                                      : 'bg-slate-300'
+                              }`}
+                            />
+                            <span>
+                              {u.activeDays30d ?? 0} ngày • {u.lastActiveLabel || 'Mới tạo'}
+                            </span>
+                          </span>
+                        </div>
+                      )}
+                    </td>
+
                     <td className="py-3.5 px-4 sm:px-5 whitespace-nowrap text-center">
                       {u.telegramStatus === 'active' ? (
                         <span className="inline-flex items-center gap-1.5 text-xs text-slate-900 font-bold">
@@ -751,7 +1038,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ currentUser }) => 
                           <button
                             onClick={() => handleToggleUserPlan(u)}
                             disabled={togglingPlanUserId === u.id}
-                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50 ${
+                            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 ${
                               u.plan === 'pro'
                                 ? 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200'
                                 : 'bg-[#d0f81b]/45 hover:bg-[#d0f81b] text-slate-950 border border-[#bde412]'
@@ -783,7 +1070,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ currentUser }) => 
             </tbody>
             <tfoot>
               <tr className="border-t border-slate-200/90 bg-slate-50/70 text-xs text-slate-600">
-                <td colSpan={6} className="py-3.5 px-4 sm:px-6">
+                <td colSpan={7} className="py-3.5 px-4 sm:px-6">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
                     {/* Left: Summary & Rows Per Page */}
                     <div className="flex flex-wrap items-center gap-3">
@@ -1011,21 +1298,21 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ currentUser }) => 
                   <span>2. Đối soát 3 loại địa chỉ (Kinh doanh thực tế vs ĐKKD vs Xuất hóa đơn)</span>
                 </span>
 
-                <div className="grid grid-cols-1 gap-2.5 text-xs">
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-                    <span className="font-bold text-slate-700">1. Địa chỉ cơ sở kinh doanh thực tế:</span>
+                <div className="divide-y divide-slate-100 border-y border-slate-100 text-xs">
+                  <div className="py-2.5">
+                    <span className="font-bold text-slate-600">1. Địa chỉ cơ sở kinh doanh thực tế:</span>
                     <div className="text-sm font-semibold text-slate-900 mt-0.5">{selectedShopRequest.address || '—'}</div>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-                    <span className="font-bold text-slate-700">2. Địa chỉ ĐKKD / Thường trú theo CCCD:</span>
+                  <div className="py-2.5">
+                    <span className="font-bold text-slate-600">2. Địa chỉ ĐKKD / Thường trú theo CCCD:</span>
                     <div className="text-sm font-semibold text-slate-900 mt-0.5">
                       {selectedShopRequest.registeredAddress || selectedShopRequest.address || 'Giống địa chỉ kinh doanh'}
                     </div>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-                    <span className="font-bold text-slate-700">3. Địa chỉ xuất hóa đơn GTGT / Thuế:</span>
+                  <div className="py-2.5">
+                    <span className="font-bold text-slate-600">3. Địa chỉ xuất hóa đơn GTGT / Thuế:</span>
                     <div className="text-sm font-semibold text-slate-900 mt-0.5">
                       {selectedShopRequest.invoiceAddress || selectedShopRequest.address || 'Giống địa chỉ kinh doanh'}
                     </div>
@@ -1214,7 +1501,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ currentUser }) => 
 
               {/* Gợi ý lý do nhanh */}
               <div>
-                <span className="text-[11px] font-bold text-slate-600 block mb-1">Gợi ý lý do nhanh:</span>
+                <span className="text-xs font-bold text-slate-600 block mb-1">Gợi ý lý do nhanh:</span>
                 <div className="flex flex-wrap gap-1.5">
                   {[
                     'Ảnh Giấy phép kinh doanh bị mờ, không nhìn rõ dấu đỏ và mã số thuế.',
@@ -1226,7 +1513,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ currentUser }) => 
                       key={idx}
                       type="button"
                       onClick={() => setRejectReasonInput(preset)}
-                      className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200 text-left transition-colors cursor-pointer"
+                      className="text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200 text-left transition-colors cursor-pointer"
                     >
                       {preset}
                     </button>
@@ -1368,7 +1655,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ currentUser }) => 
 
               {/* Vai trò cố định ADMIN */}
               <div className="p-3 bg-slate-50 border border-slate-200/90 rounded-2xl space-y-1">
-                <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                <div className="text-xs font-bold text-slate-600">
                   Vai trò phân quyền hệ thống
                 </div>
                 <div className="flex items-center gap-2 pt-0.5 flex-wrap">
